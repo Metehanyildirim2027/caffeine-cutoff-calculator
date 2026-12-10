@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Caffeine Cutoff & Sleep Impact Calculator</title>
+  <style>
+    :root {
+      --bg: #0f0e0a;
+      --card: #191710;
+      --input-bg: #242116;
+      --border: #3a3420;
+      --yellow: #facc15;
+      --yellow-dark: #eab308;
+      --yellow-glow: rgba(250, 204, 21, 0.18);
+      --text: #fefce8;
+      --muted: #a8a29e;
+      --green: #4ade80;
+      --orange: #fb923c;
+      --red: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #231e0d 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px 40px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--yellow-glow);
+      color: var(--yellow);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    h1 span {
+      color: var(--yellow);
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e7e5e4;
+      margin-bottom: 6px;
+    }
+
+    select, input[type="time"], input[type="number"] {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--yellow);
+      box-shadow: 0 0 0 3px var(--yellow-glow);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .preset-btn {
+      background: #221f14;
+      border: 1px solid var(--border);
+      color: #fde047;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 7px 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .preset-btn:active {
+      transform: scale(0.96);
+      background: var(--yellow);
+      color: #000;
+    }
+
+    .calc-btn {
+      width: 100%;
+      background: linear-gradient(135deg, var(--yellow) 0%, var(--yellow-dark) 100%);
+      color: #121007;
+      font-size: 16px;
+      font-weight: 800;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 6px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(250, 204, 21, 0.28);
+      transition: transform 0.15s, filter 0.15s;
+    }
+
+    .calc-btn:active {
+      transform: scale(0.98);
+      filter: brightness(0.95);
+    }
+
+    .result {
+      display: none;
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px dashed var(--border);
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .score-box {
+      background: #211d11;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .score-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .score-value {
+      font-size: 34px;
+      font-weight: 900;
+      color: var(--yellow);
+      line-height: 1.1;
+    }
+
+    .tier-pill {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .metric-card {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .metric-card span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .metric-card strong {
+      font-size: 18px;
+      color: #fff;
+      font-weight: 800;
+    }
+
+    .advice {
+      background: rgba(250, 204, 21, 0.08);
+      border-left: 3px solid var(--yellow);
+      padding: 11px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #fef9c3;
+      margin-bottom: 12px;
+    }
+
+    .copy-btn {
+      width: 100%;
+      background: transparent;
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 11px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .copy-btn:active {
+      background: var(--yellow);
+      color: #000;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 11px;
+      color: #78716c;
+      margin-top: 14px;
+    }
+  </style>
+
+  <!-- PASTE YOUR POPUNDER AD SCRIPT BELOW BEFORE </head> -->
+
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="badge">⚡ Free Sleep & Energy Tool</div>
+      <h1>Caffeine Cutoff & <span>Sleep Impact</span></h1>
+      <p class="subtitle">Check how much caffeine stays in your system at bedtime & find your exact cutoff time.</p>
+    </div>
+
+    <div class="card">
+      <div class="group">
+        <label for="drink">Drink Type</label>
+        <select id="drink" onchange="applyDrinkPreset()">
+          <option value="95">Brewed Coffee (1 Cup — 95 mg)</option>
+          <option value="63">Espresso (1 Shot — 63 mg)</option>
+          <option value="126">Double Espresso / Latte (126 mg)</option>
+          <option value="160">Energy Drink (1 Can — 160 mg)</option>
+          <option value="200">Pre-Workout / Cold Brew (200 mg)</option>
+          <option value="47">Black Tea (1 Cup — 47 mg)</option>
+          <option value="28">Green Tea (1 Cup — 28 mg)</option>
+          <option value="34">Cola / Soda (1 Can — 34 mg)</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <div class="group">
+          <label for="mg">Caffeine (mg)</label>
+          <input type="number" id="mg" value="95" min="1" max="1500" inputmode="numeric" />
+        </div>
+        <div class="group">
+          <label for="cups">Cups / Servings</label>
+          <input type="number" id="cups" value="2" min="1" max="15" inputmode="numeric" />
+        </div>
+      </div>
+
+      <div class="presets">
+        <button type="button" class="preset-btn" onclick="setCups(1)">1 Cup</button>
+        <button type="button" class="preset-btn" onclick="setCups(2)">2 Cups</button>
+        <button type="button" class="preset-btn" onclick="setCups(3)">3 Cups</button>
+        <button type="button" class="preset-btn" onclick="setCups(4)">4 Cups</button>
+      </div>
+
+      <div class="row" style="margin-top: 14px;">
+        <div class="group">
+          <label for="lastTime">Last Caffeine Time</label>
+          <input type="time" id="lastTime" value="16:30" />
+        </div>
+        <div class="group">
+          <label for="bedTime">Target Bedtime</label>
+          <input type="time" id="bedTime" value="23:30" />
+        </div>
+      </div>
+
+      <button type="button" class="calc-btn" onclick="calculateCaffeine()">⚡ Check Sleep Impact</button>
+
+      <div class="result" id="resultBox">
+        <div class="score-box">
+          <div class="score-label">Estimated Sleep Quality Score</div>
+          <div class="score-value" id="sleepScore">72 / 100</div>
+          <div class="tier-pill" id="tierBadge">Moderate Impact</div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric-card">
+            <span>Active at Bedtime</span>
+            <strong id="remainingMg">72 mg</strong>
+          </div>
+          <div class="metric-card">
+            <span>Ideal Cutoff Time</span>
+            <strong id="cutoffTime" style="color: var(--yellow);">01:30 PM</strong>
+          </div>
+        </div>
+
+        <div class="advice" id="adviceText"></div>
+
+        <button type="button" class="copy-btn" id="copyBtn" onclick="copyResult()">📋 Copy My Sleep Score</button>
+      </div>
+    </div>
+
+    <p class="footer-note">Based on ~5h average caffeine half-life • For informational use</p>
+  </div>
+
+  <script>
+    let shareSummary = "";
+
+    function applyDrinkPreset() {
+      const mgVal = document.getElementById("drink").value;
+      document.getElementById("mg").value = mgVal;
+    }
+
+    function setCups(count) {
+      document.getElementById("cups").value = count;
+    }
+
+    function parseMinutes(timeStr) {
+      const [h, m] = timeStr.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function formatTime12(totalMins) {
+      let mins = ((totalMins % 1440) + 1440) % 1440;
+      let h = Math.floor(mins / 60);
+      let m = mins % 60;
+      const ampm = h >= 12 ? "PM" : "AM";
+      h = h % 12;
+      if (h === 0) h = 12;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")} ${ampm}`;
+    }
+
+    function calculateCaffeine() {
+      const mgPerServing = parseFloat(document.getElementById("mg").value) || 0;
+      const cups = parseFloat(document.getElementById("cups").value) || 1;
+      const lastTimeStr = document.getElementById("lastTime").value;
+      const bedTimeStr = document.getElementById("bedTime").value;
+
+      if (!lastTimeStr || !bedTimeStr || mgPerServing <= 0) return;
+
+      const totalMg = mgPerServing * cups;
+      const lastMins = parseMinutes(lastTimeStr);
+      let bedMins = parseMinutes(bedTimeStr);
+
+      if (bedMins <= lastMins) {
+        bedMins += 1440;
+      }
+
+      const hoursDiff = (bedMins - lastMins) / 60;
+      const halfLife = 5.0;
+      const remaining = totalMg * Math.pow(0.5, hoursDiff / halfLife);
+      const remainingRounded = Math.round(remaining);
+
+      // Cutoff calculation: target <= 25mg active at bedtime (or 10h max)
+      let hoursNeeded = 0;
+      if (totalMg > 25) {
+        hoursNeeded = halfLife * Math.log2(totalMg / 25);
+      }
+      hoursNeeded = Math.min(Math.max(hoursNeeded, 6), 12);
+      const cutoffMins = bedMins - Math.round(hoursNeeded * 60);
+      const cutoffFormatted = formatTime12(cutoffMins);
+
+      // Sleep Score calculation (100 = clean sleep, lower = disrupted)
+      let score = Math.round(100 - remainingRounded * 0.62);
+      score = Math.max(12, Math.min(99, score));
+
+      const tierBadge = document.getElementById("tierBadge");
+      const adviceText = document.getElementById("adviceText");
+
+      if (remainingRounded <= 25) {
+        tierBadge.textContent = "🟢 Deep Sleep Safe";
+        tierBadge.style.background = "rgba(74, 222, 128, 0.16)";
+        tierBadge.style.color = "#4ade80";
+        adviceText.textContent = `Great timing! Only ~${remainingRounded} mg remains in your system by bedtime. Your deep sleep cycles should stay undisturbed.`;
+      } else if (remainingRounded <= 65) {
+        tierBadge.textContent = "🟡 Light Sleep Risk";
+        tierBadge.style.background = "rgba(250, 204, 21, 0.18)";
+        tierBadge.style.color = "#facc15";
+        adviceText.textContent = `You will still have ~${remainingRounded} mg active at bedtime. You may fall asleep fine, but REM & deep sleep quality can drop. Try stopping by ${cutoffFormatted}.`;
+      } else if (remainingRounded <= 120) {
+        tierBadge.textContent = "🟠 High Sleep Disruption";
+        tierBadge.style.background = "rgba(251, 146, 60, 0.18)";
+        tierBadge.style.color = "#fb923c";
+        adviceText.textContent = `~${remainingRounded} mg at bedtime is equal to having a strong cup of tea right before bed. Move your last caffeine before ${cutoffFormatted} for faster sleep onset.`;
+      } else {
+        tierBadge.textContent = "🔴 Severe Alertness Spike";
+        tierBadge.style.background = "rgba(248, 113, 113, 0.18)";
+        tierBadge.style.color = "#f87171";
+        adviceText.textContent = `Warning: ~${remainingRounded} mg stays active at bedtime! Expect delayed sleep and restless cycles. Your hard cutoff should be ${cutoffFormatted}.`;
+      }
+
+      document.getElementById("sleepScore").textContent = `${score} / 100`;
+      document.getElementById("remainingMg").textContent = `${remainingRounded} mg`;
+      document.getElementById("cutoffTime").textContent = cutoffFormatted;
+      document.getElementById("resultBox").style.display = "block";
+      document.getElementById("copyBtn").textContent = "📋 Copy My Sleep Score";
+
+      shareSummary = `☕ My Caffeine Sleep Score: ${score}/100 (${remainingRounded}mg left at bedtime) — Ideal cutoff: ${cutoffFormatted} ⚡`;
+    }
+
+    function copyResult() {
+      if (!shareSummary) return;
+      navigator.clipboard.writeText(shareSummary).then(() => {
+        const btn = document.getElementById("copyBtn");
+        btn.textContent = "✅ Copied to Clipboard!";
+        setTimeout(() => {
+          btn.textContent = "📋 Copy My Sleep Score";
+        }, 2000);
+      });
+    }
+  </script>
+</body>
+          </html>
